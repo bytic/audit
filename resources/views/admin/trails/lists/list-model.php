@@ -7,12 +7,11 @@ declare(strict_types=1);
 use Symfony\Component\VarDumper\Cloner\VarCloner;
 use Symfony\Component\VarDumper\Dumper\HtmlDumper;
 
-$trails_repository = \ByTIC\Audit\Utility\AuditModels::trails();
-
 /** @var \ByTIC\Audit\Models\AuditTrails\AuditTrail
  * $trails
  */
 if (count($trails) < 1) {
+    $trails_repository = \ByTIC\Audit\Utility\AuditModels::trails();
     echo $this->Messages()->info($trails_repository->getMessage('dnx'));
     return;
 }
@@ -21,13 +20,14 @@ $cloner = new VarCloner();
 $dumper = new HtmlDumper();
 $dumper->setTheme('light');
 ?>
-<table class="table table-striped table-bordered donation-sessions">
+<div class="table-responsive">
+<table class="table table-striped table-bordered">
     <thead>
     <tr>
-        <th>
+        <th scope="col">
             <?= translator()->trans('event'); ?>
         </th>
-        <th>
+        <th scope="col">
             <?= translator()->trans('user'); ?> //
             <?= translator()->trans('created'); ?>
         </th>
@@ -35,7 +35,7 @@ $dumper->setTheme('light');
     </thead>
     <tbody>
     <?php
-    foreach ($trails as $key => $item) { ?>
+    foreach ($trails as $item) { ?>
         <?php
         $user = $item->getUser();
         $meta = $item->metadata->toArray();
@@ -43,16 +43,19 @@ $dumper->setTheme('light');
         <tr>
             <td>
                 <?= $item->getEvent()->getFormattedMessage(); ?>
-                <p class="border-top mt-3">
-                    <small>
+                <?php if ($meta !== []) { ?>
+                <details class="border-top mt-3">
+                    <summary><?= translator()->trans('details'); ?></summary>
+                    <div>
                         <?= $dumper->dump($cloner->cloneVar($meta), true); ?>
-                    </small>
-                </p>
+                    </div>
+                </details>
+                <?php } ?>
             </td>
             <td>
                 <div>
                     <span class="badge bg-primary text-white">
-                        <?= $user ? $user->getName() : '--'; ?>
+                        <?= $user ? htmlspecialchars((string) $user->getName(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '--'; ?>
                     </span>
                 </div>
                 <small class="d-block">
@@ -67,3 +70,4 @@ $dumper->setTheme('light');
     } ?>
     </tbody>
 </table>
+</div>

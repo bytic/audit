@@ -78,12 +78,20 @@ class AuditTrailBuilder
     }
 
     /**
-     * @param Request $request
+     * @param Request|ServerRequestInterface $request
      */
-    public function populateFromRequest(ServerRequestInterface $request)
+    public function populateFromRequest(Request|ServerRequestInterface $request)
     {
-        $this->trail->user_ip = $request->getClientIp();
-        $this->trail->user_agent = $request->headers->get('User-Agent');
+        if ($request instanceof Request) {
+            $this->trail->user_ip = $request->getClientIp();
+            $this->trail->user_agent = $request->headers->get('User-Agent');
+            return;
+        }
+
+        $server = $request->getServerParams();
+        $this->trail->user_ip = $server['REMOTE_ADDR'] ?? null;
+        $userAgent = $request->getHeaderLine('User-Agent');
+        $this->trail->user_agent = $userAgent === '' ? null : $userAgent;
     }
 
     public function save()
